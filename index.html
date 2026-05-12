@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<!--
+  ╔══════════════════════════════════════════════════════════════╗
+  ║  COSMIC BIRTH · index.html                                   ║
+  ║  Proyecto colaborativo: Experiencia web espacial             ║
+  ║                                                              ║
+  ║  COMPATIBILIDAD GARANTIZADA CON:                             ║
+  ║    · script.js  — IDs y clases auditados línea por línea     ║
+  ║    · style.css  — estructura de capas sincronizada           ║
+  ║                                                              ║
+  ║  ARQUITECTURA DE CAPAS (z-index):                            ║
+  ║    z-0  · #deep-space-canvas — campo estelar profundo [v2]   ║
+  ║    z-0  · #nebula-css-layer  — nebulosas CSS tenues   [v2]   ║
+  ║    z-1  · #dust-canvas       — polvo interestelar     [v2]   ║
+  ║    z-2  · #cosmos-canvas     — motor de partículas           ║
+  ║    z-3  · #explosion-layer   — efectos de explosión          ║
+  ║    z-4  · #sun-layer         — sol y corona                  ║
+  ║    z-5  · [RESERVADO]        — escenas futuras (II, III…)    ║
+  ║    z-10 · #vignette          — viñeta cinematográfica        ║
+  ║    z-20 · #scene-hud         — HUD narrativo                 ║
+  ║                                                              ║
+  ║  GUÍA DE EXPANSIÓN:                                          ║
+  ║    Para añadir Escena II:                                     ║
+  ║    1. Añadir sección dentro de #scene-ii                     ║
+  ║    2. Crear módulo FX en script.js                           ║
+  ║    3. Registrar en SceneDirector                             ║
+  ╚══════════════════════════════════════════════════════════════╝
+-->
+
+<head>
+  <!-- ═══════════════════════════════════════════════
+       META · Configuración del documento
+       ═══════════════════════════════════════════════ -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Cosmic Birth — Experiencia cinematográfica espacial interactiva" />
+  <meta name="theme-color" content="#000000" />
+
+  <title>Cosmic Birth — Scene I: The Void</title>
+
+  <!-- Hoja de estilos principal -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+  <!-- ════════════════════════════════════════════════════════
+       #universe
+       Contenedor raíz de toda la experiencia.
+       Agrupa todas las capas y escenas.
+       ════════════════════════════════════════════════════════ -->
+  <div id="universe">
+    <div id="cinematic-camera">
+
+
+    <!-- ══════════════════════════════════════════════════════
+         [EXPANSION v2] CAPA 0 · FONDO CÓSMICO PROFUNDO  (z-index: 0–1)
+         ──────────────────────────────────────────────────────
+         NUEVO en v2. No colisiona con ningún elemento previo.
+
+         Subcapas (de más lejana a más cercana):
+           #deep-space-canvas  — estrellas lejanas + nebulosas (canvas)
+           #nebula-css-layer   — manchas de gas CSS puras (sin JS)
+           #dust-layer         — partículas ambientales flotantes (canvas)
+
+         JS → CosmicBackground (space-bg.js):
+           'deep-space-canvas' → campo estelar multicapa
+           'dust-canvas'       → polvo interestelar flotante
+         ══════════════════════════════════════════════════════ -->
+
+    <!-- Canvas de campo estelar profundo + nebulosas procedurales -->
+    <!-- JS: CosmicBackground.initStarField() -->
+    <canvas id="deep-space-canvas" aria-hidden="true"></canvas>
+
+    <!-- Nebulosas CSS: manchas de gas tenues, puramente declarativas -->
+    <!-- JS: no referencia este elemento -->
+    <div id="nebula-css-layer" aria-hidden="true">
+
+      <!-- Nube 1: nebulosa azul-violeta, esquina superior-derecha -->
+      <div class="nebula-cloud" id="nebula-1"></div>
+
+      <!-- Nube 2: nebulosa roja-naranja, esquina inferior-izquierda -->
+      <div class="nebula-cloud" id="nebula-2"></div>
+
+      <!-- Nube 3: nebulosa cian tenue, centro-izquierda -->
+      <div class="nebula-cloud" id="nebula-3"></div>
+
+      <!-- Nube 4: nebulosa dorada muy suave, centro-derecha -->
+      <div class="nebula-cloud" id="nebula-4"></div>
+
+    </div><!-- /#nebula-css-layer -->
+
+    <!-- Canvas de polvo interestelar: partículas muy lentas y tenues -->
+    <!-- JS: CosmicBackground.initDust() -->
+    <canvas id="dust-canvas" aria-hidden="true"></canvas>
+
+
+    <!-- ══════════════════════════════════════════════════════
+         CAPA 1 · CANVAS DE PARTÍCULAS  (z-index: 2)
+         ──────────────────────────────────────────────────────
+         Motor de partículas en tiempo real. Renderiza:
+           · Estrellas de fondo con parpadeo progresivo
+           · Partículas de explosión con estelas
+           · Viento solar continuo post-formación
+
+         JS → ParticleSystem:
+           document.getElementById('cosmos-canvas')
+           canvas.getContext('2d')
+         ══════════════════════════════════════════════════════ -->
+    <canvas id="cosmos-canvas"></canvas>
+
+
+    <!-- ══════════════════════════════════════════════════════
+         CAPA 2 · EXPLOSIÓN CÓSMICA  (z-index: 3)
+         ──────────────────────────────────────────────────────
+         ExplosionFX.trigger() en script.js anima cada hijo
+         vía el.style.animation con keyframes de style.css.
+
+         IDs requeridos por ExplosionFX:
+           #explosion-core    → keyframe: coreBlast
+           #shockwave         → keyframe: shockwaveExpand
+           #explosion-ring-1  → keyframe: ringBlast1
+           #explosion-ring-2  → keyframe: ringBlast2
+           #explosion-ring-3  → keyframe: ringBlast3
+         ══════════════════════════════════════════════════════ -->
+    <div id="explosion-layer" aria-hidden="true">
+
+      <!-- Flash nuclear: punto de origen de toda la energía -->
+      <div id="explosion-core"></div>
+
+      <!-- Onda de choque: anillo que se expande hacia el vacío -->
+      <div id="shockwave"></div>
+
+      <!-- Anillo de plasma interior: brillante, el primero en expandirse -->
+      <div id="explosion-ring-1"></div>
+
+      <!-- Anillo de plasma medio: naranja caliente -->
+      <div id="explosion-ring-2"></div>
+
+      <!-- Anillo exterior: difuso, el más amplio -->
+      <div id="explosion-ring-3"></div>
+
+    </div><!-- /#explosion-layer -->
+
+
+    <!-- ══════════════════════════════════════════════════════
+         CAPA 3 · EL SOL  (z-index: 4)
+         ──────────────────────────────────────────────────────
+         Inicia con opacity: 0 (definido en style.css).
+         SunFX.birth() lo activa:
+           sunLayer.style.opacity = '1'
+           sunBody.style.animation = 'sunBorn + sunPulse'
+
+         JS → SunFX:
+           document.getElementById('sun-layer')  → sunLayer
+           document.getElementById('sun-body')   → sunBody
+         ══════════════════════════════════════════════════════ -->
+    <div id="sun-layer" aria-label="Estrella solar naciente">
+      <!-- ═══════════════════════════════════════
+     SISTEMA PLANETARIO · ÓRBITAS
+     ═══════════════════════════════════════ -->
+
+<div id="orbit-system">
+
+  <!-- Órbitas -->
+  <div class="orbit orbit-1"></div>
+  <div class="orbit orbit-2"></div>
+  <div class="orbit orbit-3"></div>
+  <div class="orbit orbit-4"></div>
+
+  <!-- Planetas -->
+  <div class="planet-orbit orbit-path-1">
+    <div class="planet mercury"></div>
+  </div>
+
+  <div class="planet-orbit orbit-path-2">
+    <div class="planet venus"></div>
+  </div>
+
+  <div class="planet-orbit orbit-path-3">
+    <div class="planet earth"></div>
+  </div>
+
+  <div class="planet-orbit orbit-path-4">
+    <div class="planet mars"></div>
+  </div>
+
+</div>
+
+      <!-- Halo exterior: gradiente difuso de gran radio -->
+      <!-- CSS animation: coronaPulse 4s infinite -->
+      <div id="sun-corona-outer"></div>
+
+      <!-- Halo interior: anillo energético más definido -->
+      <!-- CSS animation: coronaPulse 3s infinite reverse -->
+      <div id="sun-corona-inner"></div>
+
+      <!-- Cuerpo solar: la fotosfera — la estrella visible -->
+      <!-- JS asigna: animación sunBorn (entrada) + sunPulse (loop infinito) -->
+      <div id="sun-body"></div>
+
+      <!-- ── Llamaradas solares ──────────────────────────────
+           Clase compartida .solar-flare + IDs individuales.
+           Cada una tiene rotación y timing distintos (style.css).
+           JS: no las referencia — son puramente declarativas CSS.
+           ─────────────────────────────────────────────────── -->
+
+      <!-- Llamarada 1: posición superior-izquierda, -15° -->
+      <div id="sun-flare-1" class="solar-flare" aria-hidden="true"></div>
+
+      <!-- Llamarada 2: posición derecha, +35° -->
+      <div id="sun-flare-2" class="solar-flare" aria-hidden="true"></div>
+
+      <!-- Llamarada 3: posición inferior-derecha, -50° -->
+      <div id="sun-flare-3" class="solar-flare" aria-hidden="true"></div>
+
+    </div><!-- /#sun-layer -->
+
+
+    <!-- ══════════════════════════════════════════════════════
+         [RESERVADO] · ESCENAS FUTURAS  (z-index: 5)
+         ──────────────────────────────────────────────────────
+         Descomentar y poblar al desarrollar nuevas escenas.
+         Cada escena es una capa independiente con hidden.
+
+         ESCENA II (sistema planetario):
+         <div id="scene-ii" class="scene-layer" hidden>
+           <div id="planet-earth" class="planet" data-orbit-radius="300"></div>
+           <div id="planet-mars"  class="planet" data-orbit-radius="500"></div>
+           <div id="asteroid-belt"></div>
+         </div>
+
+         ESCENA III (viaje interestelar):
+         <div id="scene-iii" class="scene-layer" hidden>
+           <div id="warp-tunnel"></div>
+           <div id="destination-star"></div>
+         </div>
+
+         ESCENA IV (nebulosa):
+         <div id="scene-iv" class="scene-layer" hidden>
+           <canvas id="nebula-canvas"></canvas>
+         </div>
+         ══════════════════════════════════════════════════════ -->
+    <!-- [SCENE II  PLACEHOLDER — descomenta para Escena II]  -->
+    <!-- [SCENE III PLACEHOLDER — descomenta para Escena III] -->
+    <!-- [SCENE IV  PLACEHOLDER — descomenta para Escena IV]  -->
+
+
+    <!-- ══════════════════════════════════════════════════════
+         CAPA 4 · VIÑETA CINEMATOGRÁFICA  (z-index: 10)
+         ──────────────────────────────────────────────────────
+         Gradiente radial que oscurece bordes para centrar
+         la atención. Permanente en toda la experiencia.
+         JS: no referencia este elemento.
+         ══════════════════════════════════════════════════════ -->
+    <div id="vignette" aria-hidden="true"></div>
+
+
+    <!-- ══════════════════════════════════════════════════════
+         CAPA 5 · HUD DE ESCENA  (z-index: 20)
+         ──────────────────────────────────────────────────────
+         Indicador narrativo del estado actual de la escena.
+         Inicia invisible; aparece con clase .visible vía JS.
+
+         JS → HUD module:
+           document.getElementById('scene-hud')    → hud
+           document.getElementById('scene-status') → status
+
+         HUD.show()        → hud.classList.add('visible')
+         HUD.setState(txt) → status.textContent = txt
+
+         Estados de Escena I (en orden cronológico):
+           'VOID'               → negro inicial (1.8s)
+           'SINGULARITY BREACH' → explosión activa
+           'STELLAR FORMATION'  → compresión → sol
+           'STAR BORN'          → estado final estable
+         ══════════════════════════════════════════════════════ -->
+    <div id="scene-hud" role="status" aria-live="polite">
+
+      <!-- Etiqueta estática: identifica la escena actual -->
+      <span id="scene-label">SCENE I</span>
+
+      <!-- Estado dinámico: actualizado por HUD.setState() -->
+      <span id="scene-status">VOID</span>
+
+    </div><!-- /#scene-hud -->
+    </div><!-- /#cinematic-camera -->
+
+
+  </div><!-- /#universe -->
+
+
+  <!-- ════════════════════════════════════════════════════════
+       SCRIPTS
+       ──────────────────────────────────────────────────────
+       Orden de carga:
+         1. space-bg.js  — [v2] fondo cósmico profundo
+                           CosmicBackground: campo estelar,
+                           nebulosas canvas y polvo interestelar
+         2. script.js    — motor principal (sin cambios v1)
+                           ParticleSystem, ExplosionFX, SunFX,
+                           HUD, SceneDirector
+
+       Para añadir módulos en escenas futuras:
+         <script src="audio-engine.js"></script>
+         <script src="scene-ii.js"></script>
+         <script src="script.js"></script>  ← siempre al final
+       ════════════════════════════════════════════════════════ -->
+       <!-- AUDIO AMBIENTAL -->
+<audio
+  id="space-audio"
+  src="assets/audio/space-ambient.mp3"
+  loop
+></audio>
+  <script src="space-bg.js"></script>   <!-- [v2] fondo cósmico -->
+  <script src="script.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,809 @@
+/* ═══════════════════════════════════════════════════════════
+   COSMIC BIRTH · style.css
+   Escena I: El Vacío → La Explosión → El Sol
+   
+   Arquitectura CSS:
+   1. Variables globales (tokens de diseño)
+   2. Reset y base
+   3. Universo (contenedor raíz)
+   4. Canvas de partículas
+   5. Capa de explosión
+   6. Capa del sol
+   7. Efectos de ambiente (viñeta, HUD)
+   8. Keyframes
+   ═══════════════════════════════════════════════════════════ */
+
+
+/* ── 1. VARIABLES GLOBALES ───────────────────────────────── */
+:root {
+  /* Paleta solar */
+  --color-void:         #000000;
+  --color-explosion-1:  #ffffff;
+  --color-explosion-2:  #ffe0a0;
+  --color-explosion-3:  #ff8c00;
+  --color-explosion-4:  #ff3800;
+  --color-sun-core:     #fff5c0;
+  --color-sun-mid:      #ffcc44;
+  --color-sun-edge:     #ff7700;
+  --color-corona:       #ff5500;
+  --color-glow-soft:    rgba(255, 160, 50, 0.15);
+  --color-glow-hot:     rgba(255, 220, 100, 0.35);
+
+  /* Timing (editar para cambiar ritmo global) */
+  --t-delay-explosion:  1.8s;   /* pausa antes de la explosión  */
+  --t-explosion:        1.2s;   /* duración de la explosión     */
+  --t-compression:      2.0s;   /* compresión → formación solar */
+  --t-sun-appear:       1.5s;   /* fade-in del sol              */
+
+  /* Tamaños base */
+  --sun-size:           260px;
+  --core-size:          20px;
+}
+
+
+/* ── 2. RESET Y BASE ─────────────────────────────────────── */
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-void);
+  font-family: 'Courier New', monospace; /* estética terminal sci-fi */
+}
+
+
+/* ── 3. UNIVERSO ─────────────────────────────────────────── */
+#universe {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  background: var(--color-void);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+
+/* ── 4. CANVAS DE PARTÍCULAS ─────────────────────────────── */
+#cosmos-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+
+/* ── 5. CAPA DE EXPLOSIÓN ────────────────────────────────── */
+#explosion-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* Núcleo de la explosión — flash inicial */
+#explosion-core {
+  position: absolute;
+  width: var(--core-size);
+  height: var(--core-size);
+  border-radius: 50%;
+  background: var(--color-explosion-1);
+  opacity: 0;
+  transform: scale(0);
+  box-shadow:
+    0 0 20px 10px var(--color-explosion-1),
+    0 0 60px 30px var(--color-explosion-2),
+    0 0 120px 60px var(--color-explosion-3);
+}
+
+/* Onda de choque — anillo que se expande y desvanece */
+#shockwave {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 220, 150, 0.8);
+  opacity: 0;
+  transform: scale(0);
+}
+
+/* Anillos de expansión */
+.explosion-ring,
+#explosion-ring-1,
+#explosion-ring-2,
+#explosion-ring-3 {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0);
+}
+
+#explosion-ring-1 {
+  width: 80px;
+  height: 80px;
+  background: radial-gradient(circle,
+    rgba(255,255,255,0.9) 0%,
+    rgba(255,200,80,0.6) 40%,
+    rgba(255,100,0,0.2) 70%,
+    transparent 100%
+  );
+}
+
+#explosion-ring-2 {
+  width: 200px;
+  height: 200px;
+  background: radial-gradient(circle,
+    rgba(255,180,50,0.5) 0%,
+    rgba(255,80,0,0.3) 50%,
+    transparent 100%
+  );
+}
+
+#explosion-ring-3 {
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle,
+    rgba(255,120,20,0.2) 0%,
+    rgba(255,50,0,0.1) 40%,
+    transparent 70%
+  );
+}
+
+
+/* ── 6. CAPA DEL SOL ─────────────────────────────────────── */
+#sun-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0; /* visible vía JS al activar clase .sun-born */
+}
+
+/* Corona exterior — halo amplio y suave */
+#sun-corona-outer {
+  position: absolute;
+  width: calc(var(--sun-size) * 3.2);
+  height: calc(var(--sun-size) * 3.2);
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    rgba(255, 140, 20, 0.12) 0%,
+    rgba(255, 80, 0, 0.06) 40%,
+    transparent 70%
+  );
+  animation: coronaPulse 4s ease-in-out infinite;
+}
+
+/* Corona interior — anillo energético más definido */
+#sun-corona-inner {
+  position: absolute;
+  width: calc(var(--sun-size) * 1.9);
+  height: calc(var(--sun-size) * 1.9);
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    rgba(255, 200, 80, 0.18) 0%,
+    rgba(255, 120, 20, 0.12) 50%,
+    transparent 75%
+  );
+  animation: coronaPulse 3s ease-in-out infinite reverse;
+}
+
+/* Cuerpo solar — la estrella misma */
+#sun-body {
+  position: absolute;
+  width: var(--sun-size);
+  height: var(--sun-size);
+  border-radius: 50%;
+
+  /* Gradiente multicapa que simula la fotosfera */
+  background: radial-gradient(circle at 38% 35%,
+    #fffde0 0%,
+    #fff5a0 15%,
+    #ffdd44 30%,
+    #ffaa00 50%,
+    #ff7700 68%,
+    #ff4400 82%,
+    #cc2200 100%
+  );
+
+  /* Glow multicapa — corazón del efecto cinematográfico */
+  box-shadow:
+    0 0  40px 20px  rgba(255, 220, 100, 0.9),
+    0 0 100px 50px  rgba(255, 160, 30, 0.6),
+    0 0 200px 100px rgba(255, 100, 10, 0.35),
+    0 0 400px 180px rgba(255, 60, 0, 0.18),
+    0 0 700px 300px rgba(200, 30, 0, 0.08);
+
+  animation: sunPulse 3.5s ease-in-out infinite;
+}
+
+/* Llamaradas solares */
+.solar-flare {
+  position: absolute;
+  width: 6px;
+  border-radius: 3px;
+  transform-origin: bottom center;
+  opacity: 0;
+}
+
+#sun-flare-1 {
+  height: 90px;
+  bottom: calc(50% + var(--sun-size) / 2 - 8px);
+  left: calc(50% - 3px);
+  background: linear-gradient(to top, #ff8800, transparent);
+  transform: rotate(-15deg);
+  animation: solarFlare 4s 0.5s ease-in-out infinite;
+}
+
+#sun-flare-2 {
+  height: 120px;
+  top: calc(50% - var(--sun-size) / 2 - 112px);
+  right: calc(50% + var(--sun-size) / 2 - 60px);
+  background: linear-gradient(to top, #ffaa00, transparent);
+  transform: rotate(35deg);
+  animation: solarFlare 5s 1.2s ease-in-out infinite;
+}
+
+#sun-flare-3 {
+  height: 70px;
+  top: calc(50% + var(--sun-size) / 2 - 30px);
+  left: calc(50% + var(--sun-size) / 2 - 20px);
+  background: linear-gradient(to top, #ff6600, transparent);
+  transform: rotate(-50deg);
+  animation: solarFlare 6s 2.8s ease-in-out infinite;
+}
+
+
+/* ── 7. EFECTOS DE AMBIENTE ──────────────────────────────── */
+
+/* Viñeta cinematográfica */
+#vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center,
+    transparent 30%,
+    rgba(0,0,0,0.4) 70%,
+    rgba(0,0,0,0.85) 100%
+  );
+}
+
+/* HUD de escena */
+#scene-hud {
+  position: absolute;
+  bottom: 2rem;
+  left: 2rem;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+
+#scene-hud.visible {
+  opacity: 1;
+}
+
+#scene-label {
+  font-size: 0.6rem;
+  letter-spacing: 0.4em;
+  color: rgba(255,180,60,0.5);
+  text-transform: uppercase;
+}
+
+#scene-status {
+  font-size: 0.75rem;
+  letter-spacing: 0.25em;
+  color: rgba(255,200,80,0.8);
+  text-transform: uppercase;
+  transition: color 0.5s ease;
+}
+
+
+/* ── 8. KEYFRAMES ────────────────────────────────────────── */
+
+/* Pulsación de la corona solar */
+@keyframes coronaPulse {
+  0%, 100% { transform: scale(1);    opacity: 1;   }
+  50%       { transform: scale(1.06); opacity: 0.7; }
+}
+
+/* Pulsación del cuerpo solar (vivo, orgánico) */
+@keyframes sunPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow:
+      0 0  40px 20px  rgba(255, 220, 100, 0.9),
+      0 0 100px 50px  rgba(255, 160, 30, 0.6),
+      0 0 200px 100px rgba(255, 100, 10, 0.35),
+      0 0 400px 180px rgba(255, 60, 0, 0.18),
+      0 0 700px 300px rgba(200, 30, 0, 0.08);
+  }
+  50% {
+    transform: scale(1.04);
+    box-shadow:
+      0 0  50px 25px  rgba(255, 230, 120, 1),
+      0 0 120px 60px  rgba(255, 180, 50, 0.75),
+      0 0 250px 120px rgba(255, 120, 20, 0.45),
+      0 0 500px 220px rgba(255, 80, 10, 0.25),
+      0 0 800px 350px rgba(220, 40, 0, 0.12);
+  }
+}
+
+/* Llamaradas solares */
+@keyframes solarFlare {
+  0%   { opacity: 0; transform: rotate(var(--flare-rot, 0deg)) scaleY(0.3); }
+  20%  { opacity: 0.9; }
+  60%  { opacity: 0.6; }
+  100% { opacity: 0; transform: rotate(var(--flare-rot, 0deg)) scaleY(1.4); }
+}
+
+/* Expansión del núcleo de explosión */
+@keyframes coreBlast {
+  0%   { opacity: 0; transform: scale(0); }
+  10%  { opacity: 1; transform: scale(1); }
+  40%  { opacity: 1; transform: scale(8); }
+  70%  { opacity: 0.6; transform: scale(18); }
+  100% { opacity: 0; transform: scale(28); }
+}
+
+/* Onda de choque */
+@keyframes shockwaveExpand {
+  0%   { opacity: 0.9; transform: scale(0); }
+  100% { opacity: 0;   transform: scale(120); }
+}
+
+/* Anillos de explosión */
+@keyframes ringBlast1 {
+  0%   { opacity: 0; transform: scale(0); }
+  15%  { opacity: 1; }
+  100% { opacity: 0; transform: scale(4); }
+}
+
+@keyframes ringBlast2 {
+  0%   { opacity: 0; transform: scale(0); }
+  20%  { opacity: 0.8; }
+  100% { opacity: 0; transform: scale(3.5); }
+}
+
+@keyframes ringBlast3 {
+  0%   { opacity: 0; transform: scale(0); }
+  25%  { opacity: 0.5; }
+  100% { opacity: 0; transform: scale(3); }
+}
+
+/* Compresión → formación del sol */
+@keyframes sunBorn {
+  0%   { opacity: 0; transform: scale(0.05); }
+  30%  { opacity: 0.8; transform: scale(1.15); }
+  60%  { opacity: 1;   transform: scale(0.95); }
+  80%  { transform: scale(1.04); }
+  100% { opacity: 1;   transform: scale(1); }
+}
+
+
+/* ═══════════════════════════════════════════════════════════
+   EXPANSIÓN v2 · FONDO CÓSMICO PROFUNDO
+   ───────────────────────────────────────────────────────────
+   NUEVAS secciones — no modifican nada existente.
+   Arquitectura:
+     9.  Tokens de color para el fondo cósmico
+     10. Canvas de campo estelar profundo (#deep-space-canvas)
+     11. Canvas de polvo interestelar (#dust-canvas)
+     12. Nebulosas CSS (#nebula-css-layer, .nebula-cloud)
+     13. Keyframes nuevos (nebula drift, star shimmer)
+   ═══════════════════════════════════════════════════════════ */
+
+
+/* ── 9. TOKENS DE COLOR · FONDO CÓSMICO [v2] ────────────── */
+:root {
+  /* Nebulosas */
+  --nebula-blue:    rgba( 60, 100, 220, 0.045);
+  --nebula-violet:  rgba(120,  60, 200, 0.040);
+  --nebula-red:     rgba(180,  40,  60, 0.038);
+  --nebula-orange:  rgba(200,  90,  20, 0.035);
+  --nebula-cyan:    rgba( 30, 160, 180, 0.032);
+  --nebula-gold:    rgba(200, 160,  40, 0.028);
+
+  /* Polvo interestelar */
+  --dust-color:     rgba(180, 200, 255, 0.12);
+}
+
+
+/* ── 10. CANVAS DE CAMPO ESTELAR PROFUNDO [v2] ───────────── */
+/*
+   Renderiza tres capas de estrellas via JS (space-bg.js):
+     · Capa lejana  — tiny dots, parpadeo lento
+     · Capa media   — estrellas medianas, parpadeo medio
+     · Capa cercana — estrellas brillantes con glow suave
+
+   z-index: 0 (detrás de todo lo existente)
+*/
+#deep-space-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+
+/* ── 11. CANVAS DE POLVO INTERESTELAR [v2] ───────────────── */
+/*
+   Partículas muy lentas, casi inmóviles, muy tenues.
+   Crean la sensación de materia flotando en el vacío.
+   z-index: 1 (sobre deep-space, bajo cosmos-canvas)
+*/
+#dust-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+
+/* ── 12. NEBULOSAS CSS [v2] ──────────────────────────────── */
+/*
+   Manchas de gas procedurales usando filter: blur() y
+   gradientes radiales. Puramente declarativas — sin JS.
+   Animadas con keyframe nebulaDrift para movimiento
+   orgánico muy sutil (no se percibe el loop).
+*/
+#nebula-css-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;          /* misma capa que deep-space-canvas  */
+  pointer-events: none;
+  overflow: hidden;
+  mix-blend-mode: screen; /* las nebulosas se suman a la luz */
+}
+
+/* Base compartida de todas las nubes */
+.nebula-cloud {
+  position: absolute;
+  border-radius: 50%;
+  /* El blur pesado crea la difusión gaseosa */
+  filter: blur(80px);
+  pointer-events: none;
+  /* Animación con will-change para GPU */
+  will-change: transform, opacity;
+}
+
+/* ── Nebulosa 1: azul-violeta, esquina superior-derecha ── */
+#nebula-1 {
+  width:  700px;
+  height: 500px;
+  top:   -120px;
+  right: -180px;
+  background: radial-gradient(ellipse at center,
+    var(--nebula-violet) 0%,
+    var(--nebula-blue)   45%,
+    transparent          75%
+  );
+  animation: nebulaDrift1 40s ease-in-out infinite;
+}
+
+/* ── Nebulosa 2: roja-naranja, esquina inferior-izquierda ── */
+#nebula-2 {
+  width:  600px;
+  height: 450px;
+  bottom: -100px;
+  left:   -150px;
+  background: radial-gradient(ellipse at center,
+    var(--nebula-red)    0%,
+    var(--nebula-orange) 50%,
+    transparent          78%
+  );
+  animation: nebulaDrift2 55s ease-in-out infinite;
+}
+
+/* ── Nebulosa 3: cian, borde izquierdo centro ── */
+#nebula-3 {
+  width:  500px;
+  height: 400px;
+  top:    30%;
+  left:  -200px;
+  background: radial-gradient(ellipse at center,
+    var(--nebula-cyan) 0%,
+    transparent        70%
+  );
+  animation: nebulaDrift3 65s ease-in-out infinite;
+}
+
+/* ── Nebulosa 4: dorada muy suave, centro-derecha ── */
+#nebula-4 {
+  width:  550px;
+  height: 380px;
+  top:    20%;
+  right: -160px;
+  background: radial-gradient(ellipse at 40% 50%,
+    var(--nebula-gold) 0%,
+    transparent        68%
+  );
+  animation: nebulaDrift4 75s ease-in-out infinite;
+}
+
+
+/* ── 13. KEYFRAMES NUEVOS [v2] ───────────────────────────── */
+
+/*
+   Derivas de nebulosas: cada una con parámetros distintos
+   para que nunca se sincronicen visualmente.
+   Desplazamientos mínimos (≤ 30px) para que sea subconsciente.
+*/
+@keyframes nebulaDrift1 {
+  0%   { transform: translate(0px,   0px)   scale(1.00); opacity: 0.85; }
+  25%  { transform: translate(18px, -12px)  scale(1.04); opacity: 1.00; }
+  50%  { transform: translate(8px,   20px)  scale(0.97); opacity: 0.80; }
+  75%  { transform: translate(-15px, 8px)   scale(1.02); opacity: 0.95; }
+  100% { transform: translate(0px,   0px)   scale(1.00); opacity: 0.85; }
+}
+
+@keyframes nebulaDrift2 {
+  0%   { transform: translate(0px,  0px)   scale(1.00); opacity: 0.80; }
+  30%  { transform: translate(-20px, 15px) scale(1.05); opacity: 0.95; }
+  60%  { transform: translate(12px,  22px) scale(0.96); opacity: 0.75; }
+  80%  { transform: translate(20px, -10px) scale(1.03); opacity: 0.90; }
+  100% { transform: translate(0px,  0px)   scale(1.00); opacity: 0.80; }
+}
+
+@keyframes nebulaDrift3 {
+  0%   { transform: translate(0px,   0px)  scale(1.00); opacity: 0.70; }
+  35%  { transform: translate(15px,  18px) scale(1.06); opacity: 0.90; }
+  65%  { transform: translate(-10px, 25px) scale(0.95); opacity: 0.65; }
+  100% { transform: translate(0px,   0px)  scale(1.00); opacity: 0.70; }
+}
+
+@keyframes nebulaDrift4 {
+  0%   { transform: translate(0px,   0px)   scale(1.00); opacity: 0.65; }
+  40%  { transform: translate(-18px,-14px)  scale(1.04); opacity: 0.85; }
+  70%  { transform: translate(10px,  20px)  scale(0.98); opacity: 0.60; }
+  100% { transform: translate(0px,   0px)   scale(1.00); opacity: 0.65; }
+}
+
+/*
+   Destello de estrella brillante: cruz de luz suave.
+   Usada por CosmicBackground en las estrellas de capa cercana.
+   El JS añade la clase .star-glint a un <div> overlay.
+*/
+@keyframes starGlint {
+  0%   { opacity: 0;   transform: scale(0.5) rotate(0deg);   }
+  30%  { opacity: 0.9; transform: scale(1.0) rotate(45deg);  }
+  60%  { opacity: 0.5; transform: scale(1.2) rotate(90deg);  }
+  100% { opacity: 0;   transform: scale(0.8) rotate(135deg); }
+}
+
+/*
+   Aparición progresiva del campo estelar completo.
+   El JS la aplica al #deep-space-canvas tras init.
+*/
+@keyframes starFieldReveal {
+  0%   { opacity: 0; }
+  100% { opacity: 1; }
+}
+/* ═══════════════════════════════════════
+   SISTEMA PLANETARIO
+   ═══════════════════════════════════════ */
+
+#orbit-system {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* ÓRBITAS */
+
+.orbit {
+  position: absolute;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 50%;
+}
+
+.orbit-1 {
+  width: 380px;
+  height: 380px;
+}
+
+.orbit-2 {
+  width: 520px;
+  height: 520px;
+}
+
+.orbit-3 {
+  width: 700px;
+  height: 700px;
+}
+
+.orbit-4 {
+  width: 900px;
+  height: 900px;
+}
+
+/* CONTENEDOR ROTATORIO */
+
+.planet-orbit {
+  position: absolute;
+  width: 0;
+  height: 0;
+  animation: orbitRotate linear infinite;
+}
+
+/* VELOCIDADES */
+
+.orbit-path-1 {
+  animation-duration: 8s;
+}
+
+.orbit-path-2 {
+  animation-duration: 14s;
+}
+
+.orbit-path-3 {
+  animation-duration: 22s;
+}
+
+.orbit-path-4 {
+  animation-duration: 32s;
+}
+
+/* PLANETAS */
+
+.planet {
+  position: absolute;
+  border-radius: 50%;
+  box-shadow:
+    0 0 12px rgba(255,255,255,0.15);
+}
+
+/* MERCURIO */
+
+.mercury {
+  width: 10px;
+  height: 10px;
+  background: #b7b7b7;
+  transform: translateX(190px);
+}
+
+/* VENUS */
+
+.venus {
+  width: 16px;
+  height: 16px;
+  background: linear-gradient(135deg, #d6a86a, #8f5d2d);
+  transform: translateX(260px);
+}
+
+/* TIERRA */
+
+.earth {
+  width: 18px;
+  height: 18px;
+  background:
+    radial-gradient(circle at 30% 30%,
+      #4fc3ff 0%,
+      #2563eb 55%,
+      #0b1f4d 100%);
+  box-shadow:
+    0 0 10px rgba(80,150,255,0.5);
+  transform: translateX(350px);
+}
+
+/* MARTE */
+
+.mars {
+  width: 14px;
+  height: 14px;
+  background:
+    radial-gradient(circle at 30% 30%,
+      #ff9966 0%,
+      #b33918 70%,
+      #661100 100%);
+  transform: translateX(450px);
+}
+
+/* ANIMACIÓN ORBITAL */
+
+@keyframes orbitRotate {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* ═══════════════════════════════════════
+   CÁMARA CINEMATOGRÁFICA
+   ═══════════════════════════════════════ */
+
+#cinematic-camera {
+  position: absolute;
+  inset: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  transform-origin: center center;
+
+  animation:
+    cameraDrift 18s ease-in-out infinite,
+    cameraBreath 12s ease-in-out infinite;
+}
+
+/* Movimiento flotante espacial */
+
+@keyframes cameraDrift {
+
+  0% {
+    transform:
+      translate(0px, 0px)
+      rotate(0deg)
+      scale(1);
+  }
+
+  25% {
+    transform:
+      translate(-12px, -6px)
+      rotate(-0.3deg)
+      scale(1.01);
+  }
+
+  50% {
+    transform:
+      translate(8px, 10px)
+      rotate(0.25deg)
+      scale(1.015);
+  }
+
+  75% {
+    transform:
+      translate(10px, -8px)
+      rotate(0.15deg)
+      scale(1.005);
+  }
+
+  100% {
+    transform:
+      translate(0px, 0px)
+      rotate(0deg)
+      scale(1);
+  }
+}
+
+/* Respiración cinematográfica */
+
+@keyframes cameraBreath {
+
+  0%, 100% {
+    filter: brightness(1);
+  }
+
+  50% {
+    filter: brightness(1.04);
+  }
+}
